@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-const Xcode = `xcodebuild|XCBBuildService|/Xcode[^/]*\.app/Contents/MacOS/Xcode`
-
 func Running(pattern string) (bool, error) {
 	pids, err := Pids(pattern)
 	return len(pids) > 0, err

@@ -6,7 +6,7 @@ readme:
   keeps: app data
 
 root: ~/Library/Developer/CoreSimulator/Devices
-unless: [{running: [xcodebuild, simctl, '/Simulator\.app/', '/DeviceHub\.app/'], says: 'Simulator, DeviceHub, simctl or an Xcode build is running'}]
+unless: [{running: [{group: xcodebuild}, simctl, '/Simulator\.app/', '/DeviceHub\.app/'], says: 'Simulator, DeviceHub, simctl or an Xcode build is running'}]
 do:
   - root: '*'
     when:

@@ -27,6 +27,67 @@
   removes: []
   says: [Xcode or an Xcode build is running]
 
+- case: xcodebuild keeps everything
+  running: [/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme App]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]
+
+- case: Xcode's build service keeps everything
+  running: [/Applications/Xcode.app/Contents/SharedFrameworks/XCBuild.framework/Versions/A/PlugIns/XCBBuildService.bundle/Contents/MacOS/XCBBuildService]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]
+
+- case: the Swift Build service of Xcode 27 keeps everything
+  running: [/Applications/Xcode.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/MacOS/SWBBuildService]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]
+
+- case: xcodebuild without a path or arguments keeps everything
+  running: [xcodebuild]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]
+
+- case: an Xcode named by its version keeps everything
+  running: [/Applications/Xcode_26.1.app/Contents/MacOS/Xcode -NSDocumentRevisionsDebugMode YES]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]
+
+- case: a Simulator inside Xcode is not a build
+  running: [/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: [Library/Developer/Xcode/DerivedData/App-123]
+
+- case: a command given a cache named after xcodebuild is not a build
+  running: [du -sh /Users/me/Library/Caches/com.apple.dt.Xcode /Users/me/Library/Caches/com.apple.dt.xcodebuild /Users/me/Library/Caches/pip]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: [Library/Developer/Xcode/DerivedData/App-123]
+
 - case: in a folder picked in Xcode only what Xcode made goes
   commands:
     defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {stdout: ~/Fast/DerivedData}

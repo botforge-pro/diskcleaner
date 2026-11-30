@@ -48,6 +48,20 @@
   removes: []
   counts: 1
 
+- case: a running xcodebuild keeps everything
+  running: [/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme App]
+  files:
+    fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build/Intermediates.noindex/App.o:
+  removes: []
+  says: [a Swift package build or xcodebuild is running]
+
+- case: a command given a cache named after xcodebuild is not a build
+  running: [du -sh /Users/me/Library/Caches/com.apple.dt.xcodebuild]
+  files:
+    fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build/Intermediates.noindex/App.o:
+  removes:
+    - fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build
+
 - case: a running Swift build keeps everything
   running: [/usr/bin/swift-build --package-path app]
   files:

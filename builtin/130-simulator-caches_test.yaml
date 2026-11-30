@@ -32,6 +32,13 @@
   removes: []
   says: [Simulator, DeviceHub, simctl or an Xcode build is running]
 
+- case: xcodebuild keeps every device's caches
+  running: [/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme App]
+  files:
+    Library/Developer/CoreSimulator/Devices/shut/data/Library/Caches/com.apple.icloudmailagent/com.apple.e5rt.e5bundlecache/entry:
+  removes: []
+  says: [Simulator, DeviceHub, simctl or an Xcode build is running]
+
 - case: a process of one simulator keeps that simulator's caches
   running: [~/Library/Developer/CoreSimulator/Devices/shut/data/Containers/Bundle/Application/X/App.app/App]
   commands:

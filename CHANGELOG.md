@@ -5,6 +5,21 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.26.2] - 2026-11-30
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.26.2`.
+
+### Fixed
+
+- The steps that wait for Xcode builds were skipped while any command merely
+  had `xcodebuild` somewhere in its arguments, such as `du` given the folder
+  `~/Library/Caches/com.apple.dt.xcodebuild`, so Xcode's DerivedData, its
+  archives, the SwiftPM and simulator caches and build output in Claude Code
+  scratchpads could stay for as long as that command ran. `xcodebuild` is now
+  recognized only as a command's name or the last part of a path.
+- The steps that wait for Xcode itself did not know the build service of
+  Xcode 27, `SWBBuildService`. They now wait for it too.
+
 ## [0.26.1] - 2026-11-26
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.26.1`.

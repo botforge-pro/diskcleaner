@@ -259,7 +259,7 @@ one still alive after `timeout` fails the step.
 one tool are written once:
 
 ```yaml
-xcode: [xcodebuild, XCBBuildService, '/Xcode[^/]*\.app/Contents/MacOS/Xcode']
+xcode: ['(^|/)xcodebuild( |$)', '/(XCB|SWB)BuildService( |$)', '/Xcode[^/]*\.app/Contents/MacOS/Xcode']
 ```
 
 A step refers to one as `{group: xcode}` inside `running`.

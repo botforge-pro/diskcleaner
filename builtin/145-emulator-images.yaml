@@ -1,0 +1,34 @@
+describes: space the disk images of Android emulators that are not running no longer use
+reversible: true
+
+readme:
+  removes: "space the disk images of Android emulators in `$ANDROID_AVD_HOME`, else `$ANDROID_USER_HOME/avd`, else `~/.android/avd`, no longer use, such as their saved quick-boot states, by rewriting each image with the Android SDK's `qemu-img` (in `$ANDROID_HOME`, else `$ANDROID_SDK_ROOT`, else `~/Library/Android/sdk`), giving up on an image after {timeout}"
+  keeps: "each device's data: installed apps, accounts, settings, which `qemu-img compare` confirms before the copy replaces the image; an image whose copy does not fit on the disk; all while an emulator runs"
+  can-lose: the next start is a cold boot
+
+settings:
+  - key: timeout
+    kind: timeout
+    default: 1h
+    help: give up on an image whose copy takes longer to write or to compare
+
+let:
+  qemu-img: $ANDROID_HOME/emulator/qemu-img or $ANDROID_SDK_ROOT/emulator/qemu-img or ~/Library/Android/sdk/emulator/qemu-img
+root: $ANDROID_AVD_HOME or $ANDROID_USER_HOME/avd or ~/.android/avd
+unless: [{running: [{group: android-emulator}], says: an Android emulator is running}]
+rewrite: '*.avd/*.qcow2'
+needs: {run: ['{qemu-img}', measure, -O, qcow2, '{file}'], match: '^required size: ([0-9]+)$', timeout: '{timeout}'}
+into:
+  - /bin/sh
+  - -c
+  - >-
+    info=$("$0" info -U --output=json "$1") || exit 1;
+    base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null);
+    [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2";
+    format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1;
+    exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2"
+  - '{qemu-img}'
+  - '{file}'
+  - '{copy}'
+same: ['{qemu-img}', compare, '{file}', '{copy}']
+timeout: '{timeout}'

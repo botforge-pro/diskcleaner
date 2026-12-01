@@ -26,9 +26,14 @@ type Node struct {
 	Estimate *Estimate `yaml:"estimate"`
 	Size     *Value    `yaml:"size"`
 	Shows    string    `yaml:"shows"`
+	Rewrite  string    `yaml:"rewrite"`
+	Needs    *Estimate `yaml:"needs"`
+	Into     []string  `yaml:"into"`
+	Same     []string  `yaml:"same"`
 	Keep     *Keep     `yaml:"keep"`
 	Do       []Node    `yaml:"do"`
 	shows    *regexp.Regexp
+	rewrite  Entry
 }
 
 type Binding struct {
@@ -251,7 +256,7 @@ func (c checker) node(n *Node, depth int) error {
 	if err := c.remove(n); err != nil {
 		return err
 	}
-	if len(n.First) > 0 && (n.Root != nil || len(n.Do) > 0 || n.Remove != nil || len(n.Run) > 0) {
+	if len(n.First) > 0 && (n.Root != nil || len(n.Do) > 0 || n.Remove != nil || len(n.Run) > 0 || n.Rewrite != "") {
 		return errors.New("first: want it alone, the chosen child being the node")
 	}
 	for i := range n.First {
@@ -267,8 +272,8 @@ func (c checker) node(n *Node, depth int) error {
 			return fmt.Errorf("do: %d: %w", i+1, err)
 		}
 	}
-	if depth == 0 && n.Remove == nil && len(n.Run) == 0 && len(n.Do) == 0 && len(n.First) == 0 {
-		return errors.New("want remove, run, do or first: a step that removes nothing")
+	if depth == 0 && n.Remove == nil && len(n.Run) == 0 && n.Rewrite == "" && len(n.Do) == 0 && len(n.First) == 0 {
+		return errors.New("want remove, run, rewrite, do or first: a step that removes nothing")
 	}
 	return nil
 }
@@ -406,6 +411,12 @@ func (c checker) stop(s *Stop) error {
 }
 
 func (c checker) action(n *Node) error {
+	if n.Rewrite != "" {
+		return c.rewrite(n)
+	}
+	if n.Needs != nil || len(n.Into) > 0 || len(n.Same) > 0 {
+		return errors.New("needs, into and same: want rewrite, the files they rewrite")
+	}
 	if len(n.Run) == 0 {
 		if len(n.DryRun) > 0 || n.Timeout != "" || n.Estimate != nil || n.Size != nil || n.Shows != "" {
 			return errors.New("dry-run, timeout, estimate, size and shows: want run, the command they belong to")
@@ -458,6 +469,47 @@ func (c checker) action(n *Node) error {
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+func (c checker) rewrite(n *Node) error {
+	switch {
+	case n.Remove != nil || len(n.Run) > 0:
+		return errors.New("remove, run and rewrite: want one of them in a node")
+	case len(n.DryRun) > 0 || n.Estimate != nil || n.Size != nil || n.Shows != "":
+		return errors.New("dry-run, estimate, size and shows: want run, the command they belong to")
+	case n.Needs == nil || len(n.Needs.Run) == 0 || len(n.Into) == 0 || len(n.Same) == 0:
+		return fmt.Errorf("rewrite %s: want needs with run, into and same: the size of the copy, the command that writes it and the one that confirms it", n.Rewrite)
+	case n.Needs.Units != "":
+		return errors.New("needs: units: want none; the size is bytes or carries its unit")
+	}
+	n.rewrite = Entry{FilesGlob: n.Rewrite}
+	if err := c.entry(&n.rewrite); err != nil {
+		return fmt.Errorf("rewrite: %w", err)
+	}
+	re, err := regexp.Compile(n.Needs.Match)
+	switch {
+	case err != nil:
+		return fmt.Errorf("needs: match %q: %w", n.Needs.Match, err)
+	case re.NumSubexp() < 1:
+		return fmt.Errorf("needs: match %q: want a group, the size", n.Needs.Match)
+	}
+	n.Needs.match = re
+	per := c.scoped()
+	per.names["file"], per.names["copy"] = true, true
+	for where, words := range map[string][]string{"needs: run": n.Needs.Run, "into": n.Into, "same": n.Same} {
+		if err := per.words(words, where); err != nil {
+			return err
+		}
+	}
+	if n.Needs.Timeout != "" {
+		if err := c.amount(n.Needs.Timeout, "needs: timeout", "timeout"); err != nil {
+			return err
+		}
+	}
+	if n.Timeout != "" {
+		return c.amount(n.Timeout, "timeout", "timeout")
 	}
 	return nil
 }

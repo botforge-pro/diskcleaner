@@ -1,0 +1,17 @@
+describes: the Android system jars that Robolectric downloads for its tests
+reversible: true
+
+readme:
+  removes: "the `android-all` jars Robolectric downloads into the local Maven repository: the one `~/.m2/settings.xml` names, else `~/.m2/repository`"
+  keeps: "the rest of that repository, libraries published to it included; a jar a test has open; all while Gradle, Android Studio or IntelliJ run"
+  can-lose: the next Robolectric test run downloads the jars of its Android versions again
+
+let: {settings: ~/.m2/settings.xml}
+unless: [{running: [{group: gradle}, {group: jetbrains}], says: a Gradle build or Android Studio / IntelliJ IDEA is running}]
+first:
+  - root: {run: [xmllint, --xpath, 'string(/*[local-name()="settings"]/*[local-name()="localRepository"])', '{settings}'], absolute: true, then: org/robolectric}
+    remove: [{folders: 'android-all*/*/'}]
+    keep: {open: true}
+  - root: ~/.m2/repository/org/robolectric
+    remove: [{folders: 'android-all*/*/'}]
+    keep: {open: true}

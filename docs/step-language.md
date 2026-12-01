@@ -243,6 +243,37 @@ run, the run's otherwise. A step with `run` needs `dry-run`, `estimate` or
 run reports the estimate or the size and runs nothing. `units: binary` reads
 KB, MB and GB as KiB, MiB and GiB.
 
+A file that keeps space its data no longer uses, like a disk image, is
+rewritten rather than removed: a command writes a smaller copy, a second one
+confirms the copy holds what the file held, and the copy takes the file's
+place.
+
+```yaml
+rewrite: '*.avd/*.qcow2'                                  # files, a pattern as in remove
+needs: {run: [qemu-img, measure, -O, qcow2, '{file}'], match: 'required size: ([0-9]+)'}
+into: [qemu-img, convert, -O, qcow2, '{file}', '{copy}']  # writes the copy
+same: [qemu-img, compare, '{file}', '{copy}']             # exits 0 when they hold the same
+timeout: '{timeout}'                                      # for into and for same; needs takes its own
+```
+
+`{file}` is the file found and `{copy}` the path the copy is written to,
+beside it, so that it takes the file's place without crossing volumes. `needs`
+reads the size of the copy before anything is written; a bare number is
+bytes. Each file is rewritten only when:
+
+- it is a regular file of yours with no other name, and no process has it
+  open;
+- its copy would take less than the file takes now;
+- the disk has that much free.
+
+The file is checked again after `into` and again after `same`: one that
+changed or was opened meanwhile keeps its place. So does a file whose copy
+`same` does not confirm or which came out no smaller, and one whose command
+fails or runs past `timeout`; the copy is removed. A copy left by a run that
+was killed is removed before anything else is asked. The copy takes the
+file's mode, but not its extended attributes or ACLs. A dry run reads `needs`
+and writes nothing. A node has one of `remove`, `run` and `rewrite`.
+
 Stopping processes before removal:
 
 ```yaml
@@ -259,7 +290,7 @@ one still alive after `timeout` fails the step.
 one tool are written once:
 
 ```yaml
-xcode: ['(^|/)xcodebuild( |$)', '/(XCB|SWB)BuildService( |$)', '/Xcode[^/]*\.app/Contents/MacOS/Xcode']
+xcode: ['^(.*\.app/[^ ]*/|[^ ]*/)?xcodebuild( |$)', '/(XCB|SWB)BuildService( |$)', '/Xcode[^/]*\.app/Contents/MacOS/Xcode']
 ```
 
 A step refers to one as `{group: xcode}` inside `running`.
@@ -302,12 +333,15 @@ No file can turn these off, and no file needs to ask for them.
     Library/Caches/tool/new/data:         # written now
     Library/Caches/tool/empty/: 3d        # a folder
     Library/Caches/tool/info.json: {age: 2d, text: '{"v": 1}'}
+    Library/Caches/tool/big.bin: {text: head, size: 64KB}   # padded with zeros to the size
   links: {Library/link: Library/Caches/tool}
+  names: {Library/other-name: Library/Caches/tool/info.json}   # a second name of a file
   env: {TOOL_HOME: ~/Library/Caches/tool}
   settings: {min-age: 1d}
   running: [/usr/bin/swift-build]          # or {command, busy, stays}
   commands:                               # command line → result; others are not installed
     tool --version: {stdout: '1.0'}
+    tool copy ~/a ~/b: {writes: {b: copied}}   # also stderr, exit, hangs, removes
   open: [Library/Caches/tool/new/data]
   tracked: []
   later: 4d                               # run that much after the files were made
@@ -317,6 +351,7 @@ No file can turn these off, and no file needs to ask for them.
   shows: []                               # substrings of its output
   fails: []                               # substrings of its failures
   counts: 1
+  holds: {Library/Caches/tool/info.json: '{"v": 1}'}   # what a file holds afterwards, zero padding aside
 ```
 
 Absolute roots such as `/private/tmp` are made under `fs/` in the temporary

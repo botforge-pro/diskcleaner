@@ -47,7 +47,7 @@ func TestAMistakeInAFileIsNamed(t *testing.T) {
 		{"a place of two digits", "01-a.yaml", code, "want three digits, the step's place in a run"},
 		{"file name not in words", "001-A_b.yaml", code, "want lowercase words joined by - after the digits"},
 		{"no describes", file, "root: ~/a\nremove: .\n", "describes: want"},
-		{"nothing to do", file, head + "root: ~/a\n", "want remove, run, do or first"},
+		{"nothing to do", file, head + "root: ~/a\n", "want remove, run, rewrite, do or first"},
 		{"a setting the readme does not name", file, head + "settings: [{key: wait, kind: duration, default: 1h, help: x}]\nroot: ~/a\nremove: [{files: '*'}]\nkeep: {age: {of: mtime, within: '{wait}'}}\n", "want {wait} in its text"},
 		{"a setting nothing uses", file, code + "settings: [{key: wait, kind: duration, default: 1h, help: x}]\n", "settings: wait: nothing in the file uses it"},
 		{"a setting the readme names and nothing uses", file, "describes: older than {wait}\nsettings: [{key: wait, kind: duration, default: 1h, help: x}]\nroot: ~/a\nremove: .\n", "readme: {wait}: the step does not use it"},
@@ -89,6 +89,12 @@ func TestAMistakeInAFileIsNamed(t *testing.T) {
 		{"an estimate reading no output", file, head + "run: [tool, clean]\nsize: ~/a\nestimate: {match: '(.*)'}\n", "estimate: want run, or dry-run"},
 		{"first beside root", file, head + "root: ~/a\nfirst: [{root: ~/b, remove: .}]\n", "first: want it alone"},
 		{"a mistake in a child", file, head + "do: [{root: ~/a, remove: .}, {root: ~/b, remove: [{files: 'a**'}]}]\n", "do: 2: remove:"},
+		{"rewrite without a command that confirms the copy", file, head + "root: ~/a\nrewrite: '*.img'\nneeds: {run: [tool, size, '{file}'], match: '([0-9]+)'}\ninto: [tool, copy, '{file}', '{copy}']\n", "want needs with run, into and same"},
+		{"rewrite beside remove", file, head + "root: ~/a\nremove: .\nrewrite: '*.img'\nneeds: {run: [tool, size], match: '([0-9]+)'}\ninto: [tool, copy]\nsame: [tool, cmp]\n", "remove, run and rewrite: want one of them"},
+		{"needs without a group", file, head + "root: ~/a\nrewrite: '*.img'\nneeds: {run: [tool, size], match: 'size'}\ninto: [tool, copy]\nsame: [tool, cmp]\n", "needs: match \"size\": want a group"},
+		{"a rewrite pattern leaving the folder", file, head + "root: ~/a\nrewrite: '../*.img'\nneeds: {run: [tool, size], match: '([0-9]+)'}\ninto: [tool, copy]\nsame: [tool, cmp]\n", "rewrite: files"},
+		{"the copy outside rewrite", file, head + "run: [tool, clean, '{copy}']\ndry-run: [-n]\n", "{copy}: want path, name, uid"},
+		{"into without rewrite", file, head + "root: ~/a\nremove: .\ninto: [tool, copy]\n", "needs, into and same: want rewrite"},
 		{"stop without says", file, head + "root: ~/a\nstop: {running: [d], names: daemons}\nremove: .\n", "stop: want running, names and says"},
 	}
 	for _, tc := range cases {

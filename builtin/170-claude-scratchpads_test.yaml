@@ -68,3 +68,10 @@
     fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build/Intermediates.noindex/App.o:
   removes: []
   says: [a Swift package build or xcodebuild is running]
+
+- case: a command given a cache named after a SwiftPM tool is not a build
+  running: [du -sh /Users/me/Library/Caches/swift-test]
+  files:
+    fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build/Intermediates.noindex/App.o:
+  removes:
+    - fs/private/tmp/claude-{uid}/-dev-app/session/scratchpad/dd-app/Build

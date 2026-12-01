@@ -21,6 +21,8 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/botforge-pro/diskcleaner/internal/config"
+	"github.com/dustin/go-humanize"
+
 	"github.com/botforge-pro/diskcleaner/internal/inuse"
 	"github.com/botforge-pro/diskcleaner/internal/process"
 	"github.com/botforge-pro/diskcleaner/internal/report"
@@ -34,6 +36,7 @@ type stepCase struct {
 	Commands map[string]fakeCommand `yaml:"commands"`
 	Files    map[string]fakeFile    `yaml:"files"`
 	Links    map[string]string      `yaml:"links"`
+	Names    map[string]string      `yaml:"names"`
 	Settings map[string]string      `yaml:"settings"`
 	Open     []string               `yaml:"open"`
 	Tracked  []string               `yaml:"tracked"`
@@ -45,6 +48,7 @@ type stepCase struct {
 	DryRun   bool                   `yaml:"dry-run"`
 	Counts   *int                   `yaml:"counts"`
 	Frees    string                 `yaml:"frees"`
+	Holds    map[string]string      `yaml:"holds"`
 }
 
 func TestEveryDeclaredStepHasATestFile(t *testing.T) {
@@ -92,10 +96,14 @@ func (c stepCase) run(t *testing.T, f rule.File) {
 		require.True(t, len(c.Says) > 0 || len(c.Fails) > 0 || len(c.Shows) > 0 || c.Counts != nil,
 			"%s: removes: []: say what shows that the step ran and kept everything: says, fails, shows or counts", c.Case)
 	}
+	made := slices.Collect(maps.Keys(c.Files))
+	for _, command := range c.Commands {
+		made = slices.AppendSeq(made, maps.Keys(command.Writes))
+	}
 	for _, gone := range *c.Removes {
-		require.True(t, slices.ContainsFunc(slices.Collect(maps.Keys(c.Files)), func(path string) bool {
+		require.True(t, slices.ContainsFunc(made, func(path string) bool {
 			return path == gone || strings.HasPrefix(path, gone+"/")
-		}), "%s: removes: %s is not under files, so nothing would show that it went", c.Case, gone)
+		}), "%s: removes: %s is not under files or what a command writes, so nothing would show that it went", c.Case, gone)
 	}
 	for key, value := range c.Env {
 		require.True(t, value == "" || strings.HasPrefix(value, "~/"), "%s: env: %s: want a path under the test's home, starting with ~/", c.Case, key)
@@ -127,13 +135,22 @@ func (c stepCase) run(t *testing.T, f rule.File) {
 		if text == "" {
 			text = "x"
 		}
-		require.NoError(t, os.WriteFile(full, []byte(text), 0o644))
+		data := []byte(text)
+		if file.Size != "" {
+			size, err := humanize.ParseBytes(file.Size)
+			require.NoError(t, err, "%s: size", path)
+			data = append(data, make([]byte, max(int(size)-len(data), 0))...)
+		}
+		require.NoError(t, os.WriteFile(full, data, 0o644))
 		require.NoError(t, os.Chtimes(full, written, written))
 	}
 	for link, target := range c.Links {
 		full := filepath.Join(home, link)
 		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o755))
 		require.NoError(t, os.Symlink(filepath.Join(home, target), full))
+	}
+	for name, file := range c.Names {
+		require.NoError(t, os.Link(filepath.Join(home, file), filepath.Join(home, name)))
 	}
 	repos := c.repositories()
 	for _, repo := range repos {
@@ -195,6 +212,12 @@ func (c stepCase) run(t *testing.T, f rule.File) {
 	}
 	for _, said := range c.Says {
 		assert.Contains(t, stderr.String(), said)
+	}
+	for path, text := range c.Holds {
+		data, err := os.ReadFile(filepath.Join(home, path))
+		if assert.NoError(t, err, "holds: %s", path) {
+			assert.Equal(t, text, strings.TrimRight(string(data), "\x00"), "holds: %s", path)
+		}
 	}
 }
 
@@ -298,6 +321,7 @@ var ago = regexp.MustCompile(`\{ago ([^}]+)\}`)
 type fakeFile struct {
 	Age  string `yaml:"age"`
 	Text string `yaml:"text"`
+	Size string `yaml:"size"`
 }
 
 func (f *fakeFile) UnmarshalYAML(node *yaml.Node) error {
@@ -310,16 +334,18 @@ func (f *fakeFile) UnmarshalYAML(node *yaml.Node) error {
 }
 
 type fakeCommand struct {
-	Stdout  string   `yaml:"stdout"`
-	Stderr  string   `yaml:"stderr"`
-	Exit    int      `yaml:"exit"`
-	Hangs   bool     `yaml:"hangs"`
-	Removes []string `yaml:"removes"`
+	Stdout  string            `yaml:"stdout"`
+	Stderr  string            `yaml:"stderr"`
+	Exit    int               `yaml:"exit"`
+	Hangs   bool              `yaml:"hangs"`
+	Removes []string          `yaml:"removes"`
+	Writes  map[string]string `yaml:"writes"`
 }
 
 func (c stepCase) commands(t *testing.T, home string) rule.Commands {
 	inHome := strings.NewReplacer("~/", home+"/")
 	installed := func(name string) bool {
+		name = strings.Replace(name, home+"/", "~/", 1)
 		return slices.ContainsFunc(slices.Collect(maps.Keys(c.Commands)), func(line string) bool {
 			return line == name || strings.HasPrefix(line, name+" ")
 		})
@@ -342,6 +368,9 @@ func (c stepCase) commands(t *testing.T, home string) rule.Commands {
 			}
 			for _, path := range fake.Removes {
 				require.NoError(t, os.RemoveAll(filepath.Join(home, path)))
+			}
+			for path, text := range fake.Writes {
+				require.NoError(t, os.WriteFile(filepath.Join(home, path), []byte(text), 0o600))
 			}
 			result := process.Result{Stdout: inHome.Replace(fake.Stdout), Stderr: inHome.Replace(fake.Stderr), TimedOut: fake.Hangs}
 			if fake.Exit != 0 || fake.Hangs {

@@ -1,0 +1,53 @@
+- case: the downloaded Android jars go, the rest of the repository stays
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar:
+    .m2/repository/org/robolectric/android-all/9-robolectric-4913185-2/android-all-9-robolectric-4913185-2.jar:
+    .m2/repository/org/robolectric/robolectric/4.16-SNAPSHOT/robolectric-4.16-SNAPSHOT.jar:
+    .m2/repository/fm/apakabar/lib/17.0.1/lib-17.0.1.aar:
+  removes:
+    - .m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7
+    - .m2/repository/org/robolectric/android-all/9-robolectric-4913185-2
+
+- case: the repository named in the Maven settings is the one cleaned
+  commands:
+    xmllint --xpath string(/*[local-name()="settings"]/*[local-name()="localRepository"]) ~/.m2/settings.xml: {stdout: ~/maven}
+  files:
+    maven/org/robolectric/android-all-instrumented/14/a.jar:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: [maven/org/robolectric/android-all-instrumented/14]
+
+- case: settings without a local repository leave the default one
+  commands:
+    xmllint --xpath string(/*[local-name()="settings"]/*[local-name()="localRepository"]) ~/.m2/settings.xml: {stdout: ''}
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: [.m2/repository/org/robolectric/android-all-instrumented/14]
+
+- case: a repository named by a Maven property falls back to the default one
+  commands:
+    xmllint --xpath string(/*[local-name()="settings"]/*[local-name()="localRepository"]) ~/.m2/settings.xml: {stdout: '${user.home}/maven'}
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: [.m2/repository/org/robolectric/android-all-instrumented/14]
+
+- case: a jar a test has open keeps its version
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+    .m2/repository/org/robolectric/android-all-instrumented/15/b.jar:
+  open: [.m2/repository/org/robolectric/android-all-instrumented/14/a.jar]
+  removes: [.m2/repository/org/robolectric/android-all-instrumented/15]
+  says: [a process still has something in it open]
+
+- case: a Gradle build keeps the jars
+  running: [java org.gradle.wrapper.GradleWrapperMain test]
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
+
+- case: Android Studio keeps the jars
+  running: [/Applications/Android Studio.app/Contents/MacOS/studio]
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]

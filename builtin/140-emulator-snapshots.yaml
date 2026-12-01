@@ -7,5 +7,5 @@ readme:
   can-lose: the next start is a cold boot
 
 root: $ANDROID_AVD_HOME or $ANDROID_USER_HOME/avd or ~/.android/avd
-unless: [{running: ['qemu-system-', '/emulator/emulator( |$)'], says: an Android emulator is running}]
+unless: [{running: [{group: android-emulator}], says: an Android emulator is running}]
 remove: [{folders: '*.avd/snapshots/*'}]

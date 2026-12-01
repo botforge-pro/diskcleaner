@@ -5,11 +5,41 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
-## [0.26.2] - 2026-11-30
+## [0.27.0] - 2026-12-01
 
-Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.26.2`.
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.27.0`.
+
+### Added
+
+- `robolectric-android-all`, right after `gradle-caches`, removes the Android
+  system jars that Robolectric downloads for its tests, one folder per Android
+  version, from the local Maven repository: the one `localRepository` in
+  `~/.m2/settings.xml` names, else `~/.m2/repository`. The rest of that
+  repository stays, libraries you published to it included. A version a
+  running test has open stays, and so does everything while Gradle, Android
+  Studio or IntelliJ runs. The next Robolectric run downloads what it needs.
+- `emulator-images`, right after `emulator-snapshots`, frees the space inside
+  the disk images of Android emulators that they no longer use, such as their
+  saved quick-boot states. It rewrites each image that would shrink with the
+  Android SDK's `qemu-img`, which `qemu-img compare` confirms holds the same
+  data before the copy replaces the image, so installed apps, accounts and
+  settings stay; the copy keeps the image's backing file, so the device is
+  laid out as the emulator made it. An image is left alone while an emulator
+  runs, while a process has it open, when it has a second name, and when its
+  copy would not fit on the disk. The next
+  start of a rewritten device is a cold boot. `emulator-images.timeout`
+  (`1h`) gives up on an image that takes longer.
+- A step file can now rewrite files instead of removing them: `rewrite`,
+  with `needs`, `into` and `same`, as `docs/step-language.md` describes.
 
 ### Fixed
+
+- The steps that wait for Swift package builds were skipped while any command
+  had `swift-build`, `swift-package`, `swift-test` or `swift-run` anywhere in
+  its arguments, such as `du` given `~/Library/Caches/swift-test`, so the
+  SwiftPM cache and build output in Claude Code scratchpads stayed for as long
+  as that command ran. These tools, and `xcodebuild`, are now recognized only
+  as the program a process runs.
 
 - The steps that wait for Xcode builds were skipped while any command merely
   had `xcodebuild` somewhere in its arguments, such as `du` given the folder

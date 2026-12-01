@@ -29,3 +29,23 @@
   files:
     Library/Caches/org.swift.swiftpm/repositories/pkg.git/HEAD:
   removes: [Library/Caches/org.swift.swiftpm]
+
+- case: running a package's tests keeps the cache
+  running: [/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-test --parallel]
+  files:
+    Library/Caches/org.swift.swiftpm/repositories/pkg.git/HEAD:
+  removes: []
+  says: [a Swift package build, xcodebuild or Xcode is running]
+
+- case: swift-build without a path or arguments keeps the cache
+  running: [swift-build]
+  files:
+    Library/Caches/org.swift.swiftpm/repositories/pkg.git/HEAD:
+  removes: []
+  says: [a Swift package build, xcodebuild or Xcode is running]
+
+- case: a command given a cache named after a SwiftPM tool is not a build
+  running: [du -sh /Users/me/Library/Caches/swift-test /Users/me/Library/Caches/swift-build-cache]
+  files:
+    Library/Caches/org.swift.swiftpm/repositories/pkg.git/HEAD:
+  removes: [Library/Caches/org.swift.swiftpm]

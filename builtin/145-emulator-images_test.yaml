@@ -1,0 +1,268 @@
+- case: an image is replaced by the copy qemu-img wrote and confirmed
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: the image
+    ? '~/sdk/emulator/qemu-img compare ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : stdout: Images are identical.
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  shows:
+  - REWRITE
+  - userdata-qemu.img.qcow2
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image
+  counts: 1
+
+- case: the SDK in its default place serves when no variable names it
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/Library/Android/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/Library/Android/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: the image
+    ? '~/Library/Android/sdk/emulator/qemu-img compare ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : {}
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image
+  counts: 1
+
+- case: a copy that compare does not confirm leaves the image as it was
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: a broken image
+    ? '~/sdk/emulator/qemu-img compare ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : stdout: Content mismatch at offset 0!
+      exit: 1
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  fails:
+  - Content mismatch
+
+- case: a copy that convert fails to write leaves the image and no copy
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: half an image
+      stderr: 'error while writing: No space left on device'
+      exit: 1
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  fails:
+  - No space left on device
+
+- case: an image written to while its copy is made stays as it is now
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: the image
+        .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image the emulator just wrote
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image the emulator just wrote
+  says:
+  - changed while its copy was written
+
+- case: a copy that came out no smaller is thrown away
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+    ? '/bin/sh -c info=$("$0" info -U --output=json "$1") || exit 1; base=$(printf %s "$info" | plutil -extract backing-filename raw -o - - 2>/dev/null); [ -z "$base" ] && exec "$0" convert -O qcow2 "$1" "$2"; format=$(printf %s "$info" | plutil -extract backing-filename-format raw -o - -) || exit 1; exec "$0" convert -O qcow2 -B "$base" -o backing_fmt="$format" "$1" "$2" ~/sdk/emulator/qemu-img ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : writes:
+        .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy: a copy as large as the image
+    ? '~/sdk/emulator/qemu-img compare ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2 ~/.android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy'
+    : {}
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  says:
+  - its copy came out no smaller
+
+- case: a copy left by a killed run goes even when the image would not shrink
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+    .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy:
+      text: half an image
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 8592293888
+
+        fully allocated size: 8592293888'
+  removes:
+  - .android/avd/Pixel.avd/.userdata-qemu.img.qcow2.diskcleaner-copy
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  counts: 0
+
+- case: an image whose copy would take as much stays untouched
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: a tight image
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 8592293888
+
+        fully allocated size: 8592293888'
+  removes: []
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: a tight image
+  counts: 0
+
+- case: a dry run says what it would free and writes nothing
+  env:
+    ANDROID_HOME: '~/sdk'
+  dry-run: true
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+  removes: []
+  shows:
+  - WOULD REWRITE
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  counts: 1
+
+- case: an image with another name stays, as that name would keep the old data
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 1024
+
+        fully allocated size: 8592293888'
+  names:
+    .android/avd/Pixel-copy.qcow2: .android/avd/Pixel.avd/userdata-qemu.img.qcow2
+  removes: []
+  says:
+  - has other names
+
+- case: an image a process has open stays
+  env:
+    ANDROID_HOME: '~/sdk'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  open:
+  - .android/avd/Pixel.avd/userdata-qemu.img.qcow2
+  removes: []
+  says:
+  - a process still has it open
+
+- case: a running emulator keeps every image
+  env:
+    ANDROID_HOME: '~/sdk'
+  running:
+  - '/Users/me/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel'
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  removes: []
+  says:
+  - an Android emulator is running
+
+- case: a command given a file named after the emulator is not an emulator
+  env:
+    ANDROID_HOME: '~/sdk'
+  running:
+  - du -sh /Users/me/Downloads/qemu-system-aarch64 /Users/me/sdk/emulator/emulator
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  commands:
+    '~/sdk/emulator/qemu-img measure -O qcow2 ~/.android/avd/Pixel.avd/userdata-qemu.img.qcow2':
+      stdout: 'required size: 8592293888
+
+        fully allocated size: 8592293888'
+  removes: []
+  counts: 0
+
+- case: without the Android SDK nothing is done and nothing fails
+  files:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2:
+      text: the image with its quick-boot state
+      size: 64KB
+  removes: []
+  holds:
+    .android/avd/Pixel.avd/userdata-qemu.img.qcow2: the image with its quick-boot state
+  counts: 0

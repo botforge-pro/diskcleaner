@@ -266,6 +266,9 @@ func (c *ctx) run(n *Node, heads bool) {
 	if len(n.Run) > 0 && !c.halted() {
 		c.action(n)
 	}
+	if n.Rewrite != "" && !c.halted() {
+		c.rewriteIn(n)
+	}
 	for i := range n.Do {
 		if c.halted() {
 			return

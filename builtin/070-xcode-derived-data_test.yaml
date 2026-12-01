@@ -135,3 +135,20 @@
   links:
     Library/Developer/Xcode/DerivedData/Linked: elsewhere/kept
   removes: [Library/Developer/Xcode/DerivedData/App-123]
+
+- case: a command given a folder named xcodebuild is not a build
+  running: [du -sh /Users/me/tools/xcodebuild]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: [Library/Developer/Xcode/DerivedData/App-123]
+
+- case: xcodebuild of an Xcode whose name has a space keeps everything
+  running: [/Applications/Xcode 2.app/Contents/Developer/usr/bin/xcodebuild -scheme App]
+  commands:
+    defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation: {exit: 1}
+  files:
+    Library/Developer/Xcode/DerivedData/App-123/Build/App.o:
+  removes: []
+  says: [Xcode or an Xcode build is running]

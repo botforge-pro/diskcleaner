@@ -1,0 +1,121 @@
+- case: unavailable simulators are deleted and what simctl said they take is counted
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+    xcrun simctl delete unavailable:
+      removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  shows: [RUN           xcrun simctl delete unavailable  (2.0 MB)]
+  counts: 1
+  frees: 2.0 MiB
+
+- case: a dry run counts what the unavailable simulators take and deletes nothing
+  dry-run: true
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+  removes: []
+  shows: [WOULD RUN     xcrun simctl delete unavailable  (2.0 MB)]
+  counts: 1
+  frees: 2.0 MiB
+
+- case: no unavailable simulator runs nothing and says nothing
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 0 KB}
+    xcrun simctl delete unavailable: {}
+  removes: []
+  counts: 0
+
+- case: a runtime image that is not ready keeps every simulator
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '1'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+    xcrun simctl delete unavailable:
+      removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  removes: []
+  says: ['a simulator runtime is not ready, so the simulators of an installed iOS would look unavailable']
+
+- case: runtimes that cannot be listed keep every simulator and fail
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stderr: CoreSimulatorService connection became invalid, exit: 1}
+  removes: []
+  fails: [CoreSimulatorService connection became invalid]
+
+- case: without simctl, as with the Command Line Tools alone, the step is passed over
+  commands:
+    xcrun --find simctl: {stderr: 'xcrun: error: unable to find utility "simctl"', exit: 72}
+  removes: []
+  says: [simctl is not installed]
+
+- case: simulators that cannot be listed fail and nothing is deleted
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stderr: CoreSimulatorService connection became invalid, exit: 1}
+    xcrun simctl delete unavailable:
+      removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  removes: []
+  fails: [CoreSimulatorService connection became invalid]
+
+- case: a running Simulator keeps every simulator
+  running: [/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator]
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+    xcrun simctl delete unavailable:
+      removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  removes: []
+  says: ['Simulator, DeviceHub, simctl or an Xcode build is running']
+
+- case: xcodebuild keeps every simulator
+  running: [/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -scheme App]
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+    xcrun simctl delete unavailable:
+      removes: [Library/Developer/CoreSimulator/Devices/OLD-UDID]
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  removes: []
+  says: ['Simulator, DeviceHub, simctl or an Xcode build is running']
+
+- case: a failed delete fails and counts nothing
+  files: {Library/Developer/CoreSimulator/Devices/OLD-UDID/data/Containers/x:}
+  commands:
+    xcrun --find simctl: {stdout: /Applications/Xcode.app/Contents/Developer/usr/bin/simctl}
+    ? 'sh -c out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}'''
+    : {stdout: '0'}
+    ? 'sh -c out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}'''
+    : {stdout: 2.0 MB}
+    xcrun simctl delete unavailable: {stderr: An error was encountered processing the command, exit: 1}
+  removes: []
+  fails: ['xcrun simctl delete unavailable: exit status 1: An error was encountered processing the command']
+  counts: 0

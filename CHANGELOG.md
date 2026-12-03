@@ -5,6 +5,24 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.28.0] - 2026-12-03
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.0`.
+
+### Added
+
+- `unavailable-simulators`, right after `simulator-caches`, deletes the
+  simulators Xcode marks unavailable, the ones `xcrun simctl delete unavailable`
+  finds, such as those of an iOS version no longer installed: they cannot
+  start, yet keep their apps and data on disk. The size comes from simctl
+  before anything runs; with none, the step stays quiet. All of them stay
+  while a runtime disk image is not ready, since the simulators of an
+  installed iOS then look unavailable too, and while Simulator, DeviceHub,
+  simctl or an Xcode build runs. A Mac with the Command Line Tools alone has
+  no simctl, and the step is passed over there. The step deletes what cannot
+  come back: the apps and data inside those simulators. With an Xcode whose
+  simctl does not report the size of a simulator's data, the step frees nothing.
+
 ## [0.27.0] - 2026-12-01
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.27.0`.

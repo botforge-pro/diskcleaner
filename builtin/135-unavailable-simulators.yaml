@@ -1,0 +1,20 @@
+describes: iOS simulators Xcode marks unavailable, such as those of an iOS version no longer installed
+reversible: false
+
+readme:
+  removes: simulators Xcode marks unavailable, the ones `xcrun simctl delete unavailable` finds, such as those of an iOS version no longer installed
+  keeps: all of them while a runtime disk image is not ready, since its simulators then look unavailable too; all while Simulator, DeviceHub, simctl or an Xcode build runs
+  can-lose: the apps and data inside those simulators
+
+when:
+  - {program: xcrun}
+  - {succeeds: {run: [xcrun, --find, simctl]}, says: simctl is not installed}
+  - value: {run: [sh, -c, 'out=$(xcrun simctl runtime list -j) || exit 1; printf ''%s\n'' "$out" | awk ''/"state" *:/ {n++} /"state" *: *"Ready"/ {r++} END {print n - r}''']}
+    is: '0'
+    says: a simulator runtime is not ready, so the simulators of an installed iOS would look unavailable
+unless: [{running: [{group: xcodebuild}, simctl, '/Simulator\.app/', '/DeviceHub\.app/'], says: 'Simulator, DeviceHub, simctl or an Xcode build is running'}]
+run: [xcrun, simctl, delete, unavailable]
+estimate:
+  run: [sh, -c, 'out=$(xcrun simctl list -j devices unavailable) || exit 1; printf ''%s\n'' "$out" | LC_ALL=C awk ''/"dataPathSize"/ {gsub(/[^0-9]/, "", $0); s += $0} END {if (s >= 1073741824) printf "%.1f GB\n", s / 1073741824; else if (s >= 1048576) printf "%.1f MB\n", s / 1048576; else printf "%d KB\n", (s + 1023) / 1024}''']
+  match: '^([0-9.]+ [KMG]B)$'
+  units: binary

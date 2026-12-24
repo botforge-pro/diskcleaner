@@ -277,12 +277,16 @@ and writes nothing. A node has one of `remove`, `run` and `rewrite`.
 Stopping processes before removal:
 
 ```yaml
-stop: {running: [pattern], idle-for: 2s, timeout: 10s, names: idle Gradle daemons, says: a Gradle daemon is using the CPU}
+stop: {running: [pattern], idle-for: 2s, timeout: 10s, names: idle Gradle daemons, says: a Gradle daemon is at work}
 ```
 
-The engine samples the CPU time of the processes over `idle-for`. If one used
-the CPU, nothing is removed and `says` tells why; otherwise they get TERM, and
-one still alive after `timeout` fails the step.
+The engine samples the CPU time of the processes over `idle-for`. They count
+as at work, so that nothing is removed and `says` tells why, if one used the
+CPU, appeared or ended meanwhile, or has a child process that is not one of
+them: a daemon waiting for a worker it started uses no CPU itself, and the
+notice names that child. A helper a daemon keeps between jobs therefore
+belongs in `running` too. Otherwise the sampled processes get TERM, and one
+still alive after `timeout` fails the step.
 
 ### 7. Process groups
 
@@ -338,7 +342,7 @@ No file can turn these off, and no file needs to ask for them.
   names: {Library/other-name: Library/Caches/tool/info.json}   # a second name of a file
   env: {TOOL_HOME: ~/Library/Caches/tool}
   settings: {min-age: 1d}
-  running: [/usr/bin/swift-build]          # or {command, busy, stays}
+  running: [/usr/bin/swift-build]          # or {command, busy, stays, parent: n}, n counting from 1
   commands:                               # command line → result; others are not installed
     tool --version: {stdout: '1.0'}
     tool copy ~/a ~/b: {writes: {b: copied}}   # also stderr, exit, hangs, removes

@@ -7,5 +7,5 @@ readme:
 
 root: $GRADLE_USER_HOME/caches or ~/.gradle/caches
 unless: [{running: [{group: gradle}, {group: jetbrains}], says: a Gradle build or Android Studio / IntelliJ IDEA is running}]
-stop: {running: [{group: gradle-daemons}], idle-for: 2s, timeout: 10s, names: idle Gradle and Kotlin daemons, says: a Gradle or Kotlin daemon is using the CPU}
+stop: {running: [{group: gradle-daemons}], idle-for: 2s, timeout: 10s, names: "idle Gradle, Kotlin and worker daemons", says: a Gradle or Kotlin daemon is at work}
 remove: .

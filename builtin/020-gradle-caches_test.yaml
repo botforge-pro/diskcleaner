@@ -17,7 +17,7 @@
   files:
     .gradle/caches/modules-2/lib.jar:
   removes: [.gradle/caches]
-  shows: [STOP          idle Gradle and Kotlin daemons]
+  shows: [STOP          idle Gradle, Kotlin and worker daemons]
 
 - case: a daemon using the CPU keeps the caches
   running:
@@ -25,7 +25,34 @@
   files:
     .gradle/caches/modules-2/lib.jar:
   removes: []
-  says: [a Gradle or Kotlin daemon is using the CPU]
+  says: [a Gradle or Kotlin daemon is at work]
+
+- case: a daemon waiting for its test worker keeps the caches, though no client of it is seen
+  running:
+    - java org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.9.4
+    - {command: "java -cp /Users/me/.gradle/caches/9.9.4/workerMain/gradle-worker.jar worker.org.gradle.process.internal.worker.GradleWorkerMain Gradle Test Executor 1", parent: 1}
+  files:
+    .gradle/caches/modules-2/lib.jar:
+  removes: []
+  says: ["a Gradle or Kotlin daemon is at work (1 runs 2: java -cp /Users/me/.gradle/caches/9.9.4/workerMain/gradle-worker.jar worker.org.gradle.process.internal.worker.GradleWorkerMain Gradle Test Executor 1)"]
+
+- case: an idle Gradle daemon goes together with the worker daemon it keeps between builds
+  running:
+    - java org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.9.4
+    - {command: java -cp gradle-worker.jar worker.org.gradle.process.internal.worker.GradleWorkerMain Gradle Worker Daemon 1, parent: 1}
+  files:
+    .gradle/caches/modules-2/lib.jar:
+  removes: [.gradle/caches]
+  shows: [STOP          idle Gradle, Kotlin and worker daemons]
+
+- case: an idle Gradle daemon goes together with the Kotlin daemon it started
+  running:
+    - java org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.9.4
+    - {command: java -cp kotlin-daemon.jar org.jetbrains.kotlin.daemon.KotlinCompileDaemon, parent: 1}
+  files:
+    .gradle/caches/modules-2/lib.jar:
+  removes: [.gradle/caches]
+  shows: [STOP          idle Gradle, Kotlin and worker daemons]
 
 - case: a daemon that does not stop keeps the caches
   running:
@@ -33,7 +60,7 @@
   files:
     .gradle/caches/modules-2/lib.jar:
   removes: []
-  fails: [idle Gradle and Kotlin daemons did not stop within 10s]
+  fails: [idle Gradle, Kotlin and worker daemons did not stop within 10s]
 
 - case: a Gradle build keeps the caches
   running: [java org.gradle.wrapper.GradleWrapperMain build]

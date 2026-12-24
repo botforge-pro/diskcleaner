@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -174,7 +175,12 @@ func (c *ctx) stopIdle(s *Stop) bool {
 	if !ok {
 		return false
 	}
-	times, ok := c.cpuTimes(pattern, s.Names)
+	pids, err := c.env.Processes.Pids(pattern)
+	if err != nil {
+		c.r.Fail("pgrep -f '%s': %v", pattern, err)
+		return false
+	}
+	times, ok := c.times(pids, s.Names)
 	if !ok {
 		return false
 	}
@@ -190,23 +196,33 @@ func (c *ctx) stopIdle(s *Stop) bool {
 		c.r.Skip("%s: %s", c.subject(), s.Says)
 		return false
 	}
+	children, err := c.env.Processes.Children(pids)
+	if err != nil {
+		c.r.Fail("ps of the children of %s: %v", strings.Join(pids, " "), err)
+		return false
+	}
+	for _, child := range children {
+		if !slices.Contains(pids, child.Pid) {
+			c.r.Skip("%s: %s (%s runs %s: %s)", c.subject(), s.Says, child.Parent, child.Pid, shortened(child.Command))
+			return false
+		}
+	}
 	if c.r.DryRun {
 		fmt.Fprintf(c.r.Out, "WOULD STOP    %s\n", s.Names)
 		return true
 	}
 	fmt.Fprintf(c.r.Out, "STOP          %s\n", s.Names)
-	if err := c.env.Processes.Terminate(pattern); err != nil {
-		c.r.Fail("pkill -TERM -f '%s': %v", pattern, err)
+	if err := c.env.Processes.Terminate(pids); err != nil {
+		c.r.Fail("kill -TERM %s: %v", strings.Join(pids, " "), err)
 		return false
 	}
 	limit := c.duration(s.Timeout)
 	for waited := time.Duration(0); ; waited += stopPoll {
-		pids, err := c.env.Processes.Pids(pattern)
-		if err != nil {
-			c.r.Fail("pgrep -f '%s': %v", pattern, err)
+		left, ok := c.times(pids, s.Names)
+		if !ok {
 			return false
 		}
-		if len(pids) == 0 {
+		if left == "" {
 			return true
 		}
 		if waited >= limit {
@@ -217,15 +233,31 @@ func (c *ctx) stopIdle(s *Stop) bool {
 	}
 }
 
+const (
+	commandHead = 80
+	commandTail = 120
+)
+
+func shortened(command string) string {
+	if len(command) <= commandHead+commandTail {
+		return command
+	}
+	return strings.ToValidUTF8(command[:commandHead], "") + " … " + strings.ToValidUTF8(command[len(command)-commandTail:], "")
+}
+
 func (c *ctx) cpuTimes(pattern, names string) (string, bool) {
 	pids, err := c.env.Processes.Pids(pattern)
 	if err != nil {
 		c.r.Fail("pgrep -f '%s': %v", pattern, err)
 		return "", false
 	}
+	return c.times(pids, names)
+}
+
+func (c *ctx) times(pids []string, names string) (string, bool) {
 	times, err := c.env.Processes.CPUTimes(pids)
 	if err != nil {
-		c.r.Fail("ps of %s: %v", names, err)
+		c.r.Fail("ps of %s (%s): %v", names, strings.Join(pids, " "), err)
 		return "", false
 	}
 	return times, true

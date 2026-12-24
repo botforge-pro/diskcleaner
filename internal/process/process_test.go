@@ -31,7 +31,7 @@ func TestPidsCPUTimesAndTerminateFollowARealProcess(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(times, pids[0]+" "), times)
 
-	require.NoError(t, Terminate(pattern))
+	require.NoError(t, Terminate(pids))
 	select {
 	case <-exited:
 	case <-time.After(5 * time.Second):
@@ -102,7 +102,10 @@ func TestNoMatchIsNotAnError(t *testing.T) {
 	pids, err := Pids("diskcleaner-test-no-such-process-[0-9]{40}")
 	require.NoError(t, err)
 	assert.Empty(t, pids)
-	assert.NoError(t, Terminate("diskcleaner-test-no-such-process-[0-9]{40}"))
+	assert.NoError(t, Terminate(nil))
+	children, err := Children(nil)
+	require.NoError(t, err)
+	assert.Empty(t, children)
 	times, err := CPUTimes(nil)
 	require.NoError(t, err)
 	assert.Empty(t, times)
@@ -111,4 +114,33 @@ func TestNoMatchIsNotAnError(t *testing.T) {
 func TestBadPatternIsAnError(t *testing.T) {
 	_, err := Pids("sleep(")
 	assert.Error(t, err)
+}
+
+func TestChildrenNamesTheProcessesAParentStarted(t *testing.T) {
+	parent := exec.Command("sh", "-c", "sleep 60 & wait")
+	require.NoError(t, parent.Start())
+	t.Cleanup(func() {
+		_ = exec.Command("pkill", "-P", strconv.Itoa(parent.Process.Pid)).Run()
+		_ = parent.Process.Kill()
+		_ = parent.Wait()
+	})
+	pid := strconv.Itoa(parent.Process.Pid)
+
+	var children []Child
+	require.Eventually(t, func() bool {
+		var err error
+		children, err = Children([]string{pid})
+		require.NoError(t, err)
+		return len(children) == 1
+	}, 5*time.Second, 20*time.Millisecond)
+
+	assert.Equal(t, pid, children[0].Parent)
+	assert.Equal(t, "sleep 60", children[0].Command)
+	grandchildren, err := Children([]string{children[0].Pid})
+	require.NoError(t, err)
+	assert.Empty(t, grandchildren)
+}
+
+func TestTerminatingAProcessThatIsAlreadyGoneIsNoError(t *testing.T) {
+	assert.NoError(t, Terminate([]string{exitedPid(t)}))
 }

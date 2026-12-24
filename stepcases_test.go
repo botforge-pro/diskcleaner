@@ -385,6 +385,9 @@ type fakeProcess struct {
 	Command string `yaml:"command"`
 	Busy    bool   `yaml:"busy"`
 	Stays   bool   `yaml:"stays"`
+	Parent  int    `yaml:"parent"`
+	pid     int
+	gone    bool
 }
 
 func (p *fakeProcess) UnmarshalYAML(node *yaml.Node) error {
@@ -403,8 +406,9 @@ type processTable struct {
 
 func newProcessTable(home string, running []fakeProcess) *processTable {
 	table := &processTable{}
-	for _, p := range running {
+	for i, p := range running {
 		p.Command = strings.ReplaceAll(p.Command, "~/", home+"/")
+		p.pid = i + 1
 		table.running = append(table.running, p)
 	}
 	return table
@@ -417,11 +421,20 @@ func (t *processTable) matching(pattern string) ([]int, error) {
 	}
 	var found []int
 	for i, p := range t.running {
-		if re.MatchString(p.Command) {
+		if !p.gone && re.MatchString(p.Command) {
 			found = append(found, i)
 		}
 	}
 	return found, nil
+}
+
+func (t *processTable) alive(pid string) (*fakeProcess, bool) {
+	for i := range t.running {
+		if p := &t.running[i]; fmt.Sprint(p.pid) == pid && !p.gone {
+			return p, true
+		}
+	}
+	return nil, false
 }
 
 func (t *processTable) processes() rule.Processes {
@@ -434,7 +447,7 @@ func (t *processTable) processes() rule.Processes {
 			found, err := t.matching(pattern)
 			var pids []string
 			for _, i := range found {
-				pids = append(pids, fmt.Sprint(i+1))
+				pids = append(pids, fmt.Sprint(t.running[i].pid))
 			}
 			return pids, err
 		},
@@ -442,26 +455,34 @@ func (t *processTable) processes() rule.Processes {
 			t.cpu++
 			var lines []string
 			for _, pid := range pids {
-				var i int
-				fmt.Sscan(pid, &i)
+				p, ok := t.alive(pid)
+				if !ok {
+					continue
+				}
 				used := 0
-				if t.running[i-1].Busy {
+				if p.Busy {
 					used = t.cpu
 				}
 				lines = append(lines, fmt.Sprintf("%s 0:%02d.00", pid, used))
 			}
 			return strings.Join(lines, "\n"), nil
 		},
-		Terminate: func(pattern string) error {
-			found, err := t.matching(pattern)
-			var left []fakeProcess
-			for i, p := range t.running {
-				if p.Stays || !slices.Contains(found, i) {
-					left = append(left, p)
+		Children: func(pids []string) ([]process.Child, error) {
+			var found []process.Child
+			for _, p := range t.running {
+				if !p.gone && p.Parent != 0 && slices.Contains(pids, fmt.Sprint(p.Parent)) {
+					found = append(found, process.Child{Pid: fmt.Sprint(p.pid), Parent: fmt.Sprint(p.Parent), Command: p.Command})
 				}
 			}
-			t.running = left
-			return err
+			return found, nil
+		},
+		Terminate: func(pids []string) error {
+			for _, pid := range pids {
+				if p, ok := t.alive(pid); ok && !p.Stays {
+					p.gone = true
+				}
+			}
+			return nil
 		},
 		Sleep: func(time.Duration) {},
 	}

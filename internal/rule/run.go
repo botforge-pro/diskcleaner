@@ -38,7 +38,8 @@ type Processes struct {
 	Running   func(pattern string) (bool, error)
 	Pids      func(pattern string) ([]string, error)
 	CPUTimes  func(pids []string) (string, error)
-	Terminate func(pattern string) error
+	Children  func(pids []string) ([]process.Child, error)
+	Terminate func(pids []string) error
 	Sleep     func(time.Duration)
 }
 
@@ -47,6 +48,7 @@ func SystemProcesses() Processes {
 		Running:   process.Running,
 		Pids:      process.Pids,
 		CPUTimes:  process.CPUTimes,
+		Children:  process.Children,
 		Terminate: process.Terminate,
 		Sleep:     time.Sleep,
 	}

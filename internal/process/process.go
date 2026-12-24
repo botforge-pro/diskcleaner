@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 )
 
 func Running(pattern string) (bool, error) {
@@ -38,9 +40,44 @@ func CPUTimes(pids []string) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-func Terminate(pattern string) error {
-	_, err := run("pkill", "-TERM", "-f", pattern)
-	return err
+type Child struct {
+	Pid     string
+	Parent  string
+	Command string
+}
+
+func Children(pids []string) ([]Child, error) {
+	if len(pids) == 0 {
+		return nil, nil
+	}
+	stdout, err := run("ps", "-axww", "-o", "pid=,ppid=,command=")
+	if err != nil {
+		return nil, err
+	}
+	var children []Child
+	for _, line := range strings.Split(stdout, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 || !slices.Contains(pids, fields[1]) {
+			continue
+		}
+		children = append(children, Child{Pid: fields[0], Parent: fields[1], Command: strings.Join(fields[2:], " ")})
+	}
+	return children, nil
+}
+
+func Terminate(pids []string) error {
+	var errs []error
+	for _, pid := range pids {
+		number, err := strconv.Atoi(pid)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("pid %q: %w", pid, err))
+			continue
+		}
+		if err := syscall.Kill(number, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
+			errs = append(errs, fmt.Errorf("pid %d: %w", number, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func run(name string, args ...string) (string, error) {

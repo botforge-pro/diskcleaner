@@ -5,6 +5,22 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.28.2] - 2026-12-24
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.2`.
+
+### Fixed
+
+- `gradle-caches` no longer stops a Gradle daemon that is waiting for a
+  child process it started, such as the one running your tests. The daemon
+  uses no CPU while it waits, so earlier versions took it for idle when they
+  saw no Gradle build, for example one started from an editor they do not
+  recognise. Now any child of a daemon, other than the Kotlin daemon and
+  Gradle's worker daemons, keeps the caches, and the notice names that child.
+  Idle worker daemons are stopped together with the Gradle and Kotlin ones.
+  Only the daemons that were checked get stopped, not one that started a
+  moment later.
+
 ## [0.28.1] - 2026-12-24
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.1`.

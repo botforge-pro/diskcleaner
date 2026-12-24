@@ -4,7 +4,7 @@ README_CHECK := TestTheREADMEListsTheStepsAsTheirFilesSay
 
 VERSION = $(shell sed -n 's/^\#\# \[\([0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)
 
-.PHONY: tools format lint test-build test test-run build install install-release release readme
+.PHONY: tools format lint test-build test test-run test-real-tools build install install-release release readme
 
 tools:
 	pip install --upgrade git+https://github.com/botforge-pro/commentcensor.git
@@ -29,6 +29,9 @@ test:
 
 test-run:
 	go test -count=1 -run '$(TEST)' -skip '^$(README_CHECK)$$' ./...
+
+test-real-tools:
+	time-limit 1500 go test -tags realtools -count=1 -timeout 24m -v -run '^TestRealTool$(TOOL)' .
 
 build:
 	go build -o diskcleaner .

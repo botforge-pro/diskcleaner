@@ -27,3 +27,14 @@ to use it.
 - The config selects which steps run, where projects are and the thresholds.
 - Every step runs unless turned off, a step that deletes what cannot come back
   included; such a step is marked as one in `--help` and in the README.
+
+## Patterns of build tools
+
+The groups in `builtin/processes.yaml` are checked against the real tools by
+`make test-real-tools` (`TOOL=Gradle`, `TOOL=Swift` or `TOOL=Xcodebuild` to
+narrow it), which runs Gradle,
+its wrapper, `swift build`, `swift test` and `xcodebuild` on small projects for
+a few minutes and needs `gradle` on `PATH` and the network. It is run by hand,
+not in CI, on the owner's decision: run it after changing a group and when
+Gradle, Swift or Xcode has a new major version. A failure prints the real
+command line, ready for the step's test file.

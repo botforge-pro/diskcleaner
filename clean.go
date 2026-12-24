@@ -62,13 +62,18 @@ func clean(args []string, stdout, stderr io.Writer, steps registry) int {
 		all = append(all, s)
 	}
 
-	held, err := takeLock(home, stderr)
+	state := stateDir(home)
+	held, err := takeLock(state, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		if errors.Is(err, lock.ErrHeld) {
 			return 3
 		}
 		return 2
+	}
+	newer := steps.notice(state)
+	if newer != "" {
+		fmt.Fprintf(stderr, "NEWER         %s\n", newer)
 	}
 
 	r := &report.Report{Out: stdout, Err: stderr, DryRun: *dryRun}
@@ -101,6 +106,9 @@ func clean(args []string, stdout, stderr io.Writer, steps registry) int {
 		fmt.Fprintf(stdout, "Removed %d paths; freed approximately %s.\n", r.Count, report.FormatKB(r.KB))
 		freeKB = printFreeSpace(r, home)
 	}
+	if newer != "" {
+		fmt.Fprintf(stderr, "NEWER         %s\n", newer)
+	}
 	if len(r.Failures) > 0 {
 		fmt.Fprintf(stderr, "%d failure(s):\n", len(r.Failures))
 		for _, failure := range r.Failures {
@@ -129,12 +137,15 @@ func wouldFree(name string, c *config.Config, steps registry) string {
 	return fmt.Sprintf(" would free about %s;", report.FormatKB(r.KB))
 }
 
-func takeLock(home string, stderr io.Writer) (*lock.Lock, error) {
+func stateDir(home string) string {
 	state := os.Getenv("XDG_STATE_HOME")
 	if state == "" {
 		state = filepath.Join(home, ".local", "state")
 	}
-	dir := filepath.Join(state, "diskcleaner")
+	return filepath.Join(state, "diskcleaner")
+}
+
+func takeLock(dir string, stderr io.Writer) (*lock.Lock, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		if errors.Is(err, syscall.ENOSPC) {
 			fmt.Fprintf(stderr, "The disk is full, so the lock folder %s cannot be made; running without it.\n", dir)

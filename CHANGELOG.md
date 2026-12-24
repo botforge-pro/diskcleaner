@@ -5,6 +5,20 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.29.0] - 2026-12-25
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.29.0`.
+
+### Added
+
+- `clean` tells you when a newer diskcleaner is out, with the `go install`
+  command for it, before the steps and again at the end, on lines that start
+  with `NEWER`. It asks proxy.golang.org at most every six hours, waits no
+  longer than three seconds, and keeps the answer in `latest` next to the lock
+  (`~/.local/state/diskcleaner`, or under `$XDG_STATE_HOME`). Without an answer
+  it says nothing, cleans as usual and asks again six hours later. A build from
+  a clone of the repository counts as the release it was built on.
+
 ## [0.28.2] - 2026-12-24
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.2`.

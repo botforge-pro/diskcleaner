@@ -47,8 +47,9 @@ func findFake(fail bool, names ...string) registry {
 		names = []string{"fake", "fake"}
 	}
 	return registry{
-		names: names,
-		table: fakeTable,
+		names:  names,
+		table:  fakeTable,
+		notice: func(string) string { return "" },
 		find: func(name string, c *config.Config) (step, error) {
 			switch name {
 			case "fake", "kept":
@@ -340,7 +341,7 @@ func TestCleanCountsNodeModulesInsideBuildOutputOnce(t *testing.T) {
 	}
 	var stdout, stderr bytes.Buffer
 
-	status := run([]string{"clean", "--dry-run", "--project-dirs=" + dir}, &stdout, &stderr, registry{names: []string{"projects"}, table: settingsTable, find: steps})
+	status := run([]string{"clean", "--dry-run", "--project-dirs=" + dir}, &stdout, &stderr, registry{names: []string{"projects"}, table: settingsTable, find: steps, notice: func(string) string { return "" }})
 
 	assert.Equal(t, 0, status, stderr.String())
 	assert.Equal(t, 1, strings.Count(stdout.String(), "WOULD REMOVE"), stdout.String())
@@ -357,4 +358,23 @@ func TestCleanRefusesALockItCannotUse(t *testing.T) {
 	assert.Equal(t, 2, status)
 	assert.Empty(t, stdout.String())
 	assert.Contains(t, stderr.String(), "cannot open the lock "+path)
+}
+
+func TestCleanNamesANewerReleaseFirstAndAgainAtTheEnd(t *testing.T) {
+	lock := cleanLock(t)
+	var stdout, stderr bytes.Buffer
+	steps := findFake(false)
+	var asked string
+	steps.notice = func(state string) string {
+		asked = state
+		return "diskcleaner v0.29.0 is out, this is v0.28.2: go install github.com/botforge-pro/diskcleaner@v0.29.0"
+	}
+
+	status := run([]string{"clean", "--dry-run"}, &stdout, &stderr, steps)
+
+	assert.Equal(t, 0, status)
+	assert.Equal(t, filepath.Dir(lock), asked)
+	newer := "NEWER         diskcleaner v0.29.0 is out, this is v0.28.2: go install github.com/botforge-pro/diskcleaner@v0.29.0\n"
+	assert.Equal(t, newer+newer, stderr.String())
+	assert.True(t, strings.HasPrefix(stdout.String(), "Mode: dry run\n"), stdout.String())
 }

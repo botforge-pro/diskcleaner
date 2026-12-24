@@ -53,7 +53,7 @@ func TestConfigRefusesAWrongValue(t *testing.T) {
 	assert.Equal(t, "min-age: want a duration like 1h or 15d, got \"soon\"\n", stderr.String())
 }
 
-var realSteps = registry{names: stepNames(), table: settingsTable, find: steps}
+var realSteps = registry{names: stepNames(), table: settingsTable, find: steps, notice: func(string) string { return "" }}
 
 func fieldsOf(lines []string, key string) []string {
 	for _, line := range lines {

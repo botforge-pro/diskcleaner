@@ -15,6 +15,11 @@ go install github.com/botforge-pro/diskcleaner@latest
 It lands in `$(go env GOPATH)/bin` (usually `~/go/bin`), or in `GOBIN` when set;
 that folder must be on your `PATH`.
 
+`clean` asks proxy.golang.org for the latest release, at most every six hours
+and for no longer than three seconds, and when a newer one is out it says so,
+with the command that installs it, before the steps and again at the end.
+Without an answer it says nothing and asks again six hours later.
+
 ## Use
 
 ```sh

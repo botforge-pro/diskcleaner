@@ -7,8 +7,10 @@ import (
 	"os"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/botforge-pro/diskcleaner/internal/config"
+	"github.com/botforge-pro/diskcleaner/internal/release"
 	"github.com/botforge-pro/diskcleaner/internal/report"
 	"github.com/spf13/pflag"
 )
@@ -59,13 +61,14 @@ func (e unknownStepError) Error() string {
 }
 
 type registry struct {
-	names []string
-	table config.Table
-	find  func(name string, c *config.Config) (step, error)
+	names  []string
+	table  config.Table
+	find   func(name string, c *config.Config) (step, error)
+	notice func(stateDir string) string
 }
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, registry{names: stepNames(), table: settingsTable, find: steps}))
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, registry{names: stepNames(), table: settingsTable, find: steps, notice: newerRelease}))
 }
 
 func loadSettings(name string, args []string, stderr io.Writer, table config.Table, extra func(*pflag.FlagSet)) (*config.Config, *pflag.FlagSet, int) {
@@ -158,6 +161,10 @@ func writeSummary(r *report.Report, path string) error {
 		return err
 	}
 	return file.Close()
+}
+
+func newerRelease(stateDir string) string {
+	return release.Notice(version(), release.Latest(stateDir, time.Now(), release.GoProxy))
 }
 
 func version() string {

@@ -5,6 +5,22 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.28.1] - 2026-12-24
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.1`.
+
+### Fixed
+
+- `gradle-caches` and `robolectric-android-all` now notice a running Gradle
+  build and leave it alone when the build was started by a `gradlew` or
+  `gradle` script that runs Java with `-jar`, as the scripts of Gradle 9 do.
+  Earlier versions did not recognise such a build. `gradle-caches` could stop
+  its daemon whenever the daemon sat waiting, for tests or the network, which
+  failed the build, and then remove the caches it was reading;
+  `robolectric-android-all` could remove the Android jars its tests were about
+  to open. A build that failed this way only needs to be run again: the caches
+  and jars download again. Nothing to do beyond upgrading.
+
 ## [0.28.0] - 2026-12-03
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.28.0`.

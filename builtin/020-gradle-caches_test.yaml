@@ -42,6 +42,22 @@
   removes: []
   says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
 
+- case: a build gradlew starts with the wrapper jar keeps the caches, though its daemon sits waiting for a test worker
+  running:
+    - java -Xmx64m -Xms64m -Dorg.gradle.appname=gradlew -jar /Users/me/app/gradle/wrapper/gradle-wrapper.jar :app:testDebugUnitTest
+    - java org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.9.4
+  files:
+    .gradle/caches/modules-2/lib.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
+
+- case: a build the distribution's gradle script starts keeps the caches
+  running: [java -Xmx64m -Xms64m -Dorg.gradle.appname=gradle -jar /opt/gradle-9.9.4/lib/gradle-gradle-cli-main-9.9.4.jar build]
+  files:
+    .gradle/caches/modules-2/lib.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
+
 - case: Android Studio keeps the caches
   running: [/Applications/Android Studio.app/Contents/MacOS/studio]
   files:

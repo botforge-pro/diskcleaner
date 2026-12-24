@@ -45,6 +45,20 @@
   removes: []
   says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
 
+- case: a build gradlew starts with the wrapper jar keeps the jars
+  running: [java -Xmx64m -Xms64m -Dorg.gradle.appname=gradlew -jar /Users/me/app/gradle/wrapper/gradle-wrapper.jar test]
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
+
+- case: a build the distribution's gradle script starts keeps the jars
+  running: [java -Xmx64m -Xms64m -Dorg.gradle.appname=gradle -jar /opt/gradle-9.9.4/lib/gradle-gradle-cli-main-9.9.4.jar test]
+  files:
+    .m2/repository/org/robolectric/android-all-instrumented/14/a.jar:
+  removes: []
+  says: [a Gradle build or Android Studio / IntelliJ IDEA is running]
+
 - case: Android Studio keeps the jars
   running: [/Applications/Android Studio.app/Contents/MacOS/studio]
   files:

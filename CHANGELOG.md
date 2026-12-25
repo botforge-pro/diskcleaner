@@ -5,6 +5,27 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/); while the version
 is 0.x, commands and output may still change.
 
+## [0.29.1] - 2026-12-25
+
+Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.29.1`.
+
+### Fixed
+
+- `projects` no longer gives up on the Git LFS store of a repository with a
+  long history, which failed every run. `git lfs prune --verify-remote` walked
+  every commit before checking anything; with `--verify-unreachable` it skips
+  that walk, and a repository of a hundred thousand commits takes about three
+  minutes. Each object is now checked on the remote before it goes, and with
+  `--when-unverified=continue` one the remote does not confirm (no connection,
+  or only on this machine) is kept, with a `SKIPPED` line saying so, while the
+  rest are pruned. Checked with git-lfs 3.8.1; one too old to know these flags
+  fails the step, saying so.
+
+### Added
+
+- Step language: an `estimate` may name `skips` and `says`, printing a
+  `SKIPPED` line for each output line that tells what the tool kept.
+
 ## [0.29.0] - 2026-12-25
 
 Upgrade with `go install github.com/botforge-pro/diskcleaner@v0.29.0`.

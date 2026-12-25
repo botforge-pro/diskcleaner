@@ -177,7 +177,10 @@ type Estimate struct {
 	Timeout Amount   `yaml:"timeout"`
 	Match   string   `yaml:"match"`
 	Units   string   `yaml:"units"`
+	Skips   string   `yaml:"skips"`
+	Says    string   `yaml:"says"`
 	match   *regexp.Regexp
+	skips   *regexp.Regexp
 }
 
 type Proc struct {
@@ -461,6 +464,16 @@ func (c checker) action(n *Node) error {
 			return errors.New("estimate: want run, or dry-run on the command, whose output it reads")
 		}
 		e.match = re
+		if (e.Skips == "") != (e.Says == "") {
+			return errors.New("estimate: skips and says: want both, the line that tells what the command kept and why")
+		}
+		if e.Skips != "" {
+			skips, err := regexp.Compile(e.Skips)
+			if err != nil {
+				return fmt.Errorf("estimate: skips %q: %w", e.Skips, err)
+			}
+			e.skips = skips
+		}
 		if err := c.words(e.Run, "estimate: run"); err != nil {
 			return err
 		}

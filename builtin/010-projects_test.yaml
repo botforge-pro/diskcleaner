@@ -147,10 +147,10 @@
     Developer/media/.git/lfs/objects/ab/cd/old: 2h
     Developer/media/.git/lfs/objects/ef/gh/kept: 2h
   commands:
-    git -C ~/Developer/media lfs prune --dry-run --verify-remote: {stdout: "prune: 2 local objects, 1 retained\rprune: 1 file would be pruned (1.2 MB)\n"}
-    git -C ~/Developer/media lfs prune --verify-remote: {stdout: "prune: Deleting objects: 100% (1/1), done.\n", removes: [Developer/media/.git/lfs/objects/ab]}
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "3 local objects, 1 retained, 2 verified with remote, done.\n2 files would be pruned (1.2 MB), done.\n"}
+    git -C ~/Developer/media lfs prune --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "3 local objects, 1 retained, 2 verified with remote, done.\nDeleting objects: 100% (2/2), done.\n", removes: [Developer/media/.git/lfs/objects/ab]}
   removes: [Developer/media/.git/lfs/objects/ab]
-  shows: ['RUN           git -C ', 'lfs prune --verify-remote  (1.2 MB)']
+  shows: ['RUN           git -C ', 'lfs prune --verify-remote --verify-unreachable --when-unverified=continue  (1.2 MB)']
   counts: 1
 
 - case: a dry run of Git LFS counts the size it reports
@@ -160,7 +160,7 @@
     Developer/media/.git/:
     Developer/media/.git/lfs/objects/ab/cd/old: 2h
   commands:
-    git -C ~/Developer/media lfs prune --dry-run --verify-remote: {stdout: "prune: 1 file would be pruned (1.2 MB)\n"}
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "3 local objects, 1 retained, 2 verified with remote, done.\n2 files would be pruned (1.2 MB), done.\n"}
   removes: []
   shows: ['WOULD RUN     git -C ']
   counts: 1
@@ -175,14 +175,25 @@
   removes: []
   counts: 0
 
-- case: Git LFS with nothing to prune is not run
+- case: Git LFS that would prune nothing is not run
   settings: {project-dirs: ~/Developer}
   files:
     Developer/media/.git/:
     Developer/media/.git/lfs/objects/ab/cd/kept: 2h
   commands:
-    git -C ~/Developer/media lfs prune --dry-run --verify-remote: {stdout: "prune: 0 files would be pruned\n"}
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "11 local objects, 134 retained, done.\n"}
   removes: []
+  counts: 0
+
+- case: LFS objects the remote does not confirm are kept, and the run says so
+  settings: {project-dirs: ~/Developer}
+  files:
+    Developer/media/.git/:
+    Developer/media/.git/lfs/objects/ab/cd/old: 2h
+  commands:
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "3 local objects, 1 retained, 2 not on remote, done.\n"}
+  removes: []
+  says: ['media: Git LFS objects the remote did not confirm are kept: no connection, or only on this machine (3 local objects, 1 retained, 2 not on remote, done.)']
   counts: 0
 
 - case: an LFS prune that fails midway fails and counts only what it freed
@@ -192,8 +203,8 @@
     Developer/media/.git/lfs/objects/ab/cd/old: 2h
     Developer/media/.git/lfs/objects/ef/gh/kept: 2h
   commands:
-    git -C ~/Developer/media lfs prune --dry-run --verify-remote: {stdout: "prune: 2 files would be pruned (8.2 kB)\n"}
-    git -C ~/Developer/media lfs prune --verify-remote: {exit: 1, stderr: 'prune: unable to delete ef/gh/kept', removes: [Developer/media/.git/lfs/objects/ab]}
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {stdout: "3 local objects, 1 retained, 2 verified with remote, done.\n2 files would be pruned (8.2 kB), done.\n"}
+    git -C ~/Developer/media lfs prune --verify-remote --verify-unreachable --when-unverified=continue: {exit: 1, stderr: 'prune: unable to delete ef/gh/kept', removes: [Developer/media/.git/lfs/objects/ab]}
   removes: [Developer/media/.git/lfs/objects/ab]
   fails: ['prune: unable to delete']
   counts: 0
@@ -205,7 +216,7 @@
     Developer/media/.git/:
     Developer/media/.git/lfs/objects/ab/cd/old: 2h
   commands:
-    git -C ~/Developer/media lfs prune --dry-run --verify-remote: {hangs: true}
+    git -C ~/Developer/media lfs prune --dry-run --verify-remote --verify-unreachable --when-unverified=continue: {hangs: true}
   removes: []
   fails: [did not answer within 1s (projects.lfs-timeout)]
 

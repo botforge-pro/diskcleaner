@@ -148,6 +148,9 @@ func (c *ctx) sized(e *Estimate, words, output string) (sizing, bool) {
 	line := ""
 	var found []string
 	for _, candidate := range strings.Split(strings.ReplaceAll(output, "\r", "\n"), "\n") {
+		if e.skips != nil && e.skips.MatchString(candidate) {
+			c.r.Skip("%s: %s (%s)", c.subject(), e.Says, strings.TrimSpace(candidate))
+		}
 		if match := e.match.FindStringSubmatch(candidate); match != nil {
 			line, found = strings.TrimSpace(candidate), match
 		}

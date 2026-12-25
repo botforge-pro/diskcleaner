@@ -230,7 +230,8 @@ A command that does the removal for its tool:
 run: [brew, cleanup, --prune=all]
 dry-run: [--dry-run]           # appended in a dry run
 timeout: '{timeout}'
-estimate: {run, timeout, match: regex, units: binary}   # the size it would free
+estimate: {run, timeout, match: regex, units: binary,   # the size it would free
+           skips: regex, says: text}                     # a line telling what it keeps
 size: path                     # measured before and after; what it freed counts
 shows: regex                   # its output lines worth printing
 ```
@@ -241,7 +242,10 @@ without `run` is read from the command's own output: the dry run's in a dry
 run, the run's otherwise. A step with `run` needs `dry-run`, `estimate` or
 `size`, so that a dry run says what it would free; without `dry-run`, a dry
 run reports the estimate or the size and runs nothing. `units: binary` reads
-KB, MB and GB as KiB, MiB and GiB.
+KB, MB and GB as KiB, MiB and GiB. Each line of the estimate's output that `skips`
+matches prints `SKIPPED <folder>: <says> (<the line>)`, for a tool that leaves
+something alone on its own, such as an object it could not check, so that the
+run says so rather than counting it as nothing to free.
 
 A file that keeps space its data no longer uses, like a disk image, is
 rewritten rather than removed: a command writes a smaller copy, a second one
